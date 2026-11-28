@@ -11,6 +11,7 @@ Exposes RESTful endpoints for the modern web frontend dashboard:
 
 import io
 import json
+import pandas as pd
 from pathlib import Path
 from typing import Dict, Any, Optional, List
 from fastapi import FastAPI, Query, HTTPException, Response
@@ -170,6 +171,164 @@ def api_hourly(city_id: int, pollutant: str = "pm2_5"):
         "pollutant": pollutant,
         "observed": [{"time": str(t), "value": round(float(v), 2) if v is not None else None} for t, v in zip(obs["timestamp"], obs[pollutant])],
         "forecast": [{"time": str(t), "value": round(float(v), 2) if v is not None else None} for t, v in zip(fc["timestamp"], fc[pollutant])],
+    }
+
+
+@app.get("/api/city-analytics/{city_id}")
+def api_city_analytics(city_id: int):
+    """Returns aggregated historical pollutant comparisons, daily trends, diurnal patterns, WHO profile, and AQI distribution."""
+    df = get_records(city_id=city_id, record_type="observed", as_df=True)
+    if df.empty:
+        return {
+            "has_data": False,
+            "pollutant_comparison": {},
+            "daily_trend": [],
+            "hourly_pattern": [],
+            "who_profile": [],
+            "tier_breakdown": []
+        }
+
+    df = df.copy()
+    df["ts"] = pd.to_datetime(df["timestamp"], errors="coerce")
+    df = df.dropna(subset=["ts"]).sort_values("ts")
+
+    if df.empty:
+        return {
+            "has_data": False,
+            "pollutant_comparison": {},
+            "daily_trend": [],
+            "hourly_pattern": [],
+            "who_profile": [],
+            "tier_breakdown": []
+        }
+
+    max_ts = df["ts"].max()
+    recent_24h = df[df["ts"] > (max_ts - pd.Timedelta(hours=24))]
+    past_7d = df[df["ts"] > (max_ts - pd.Timedelta(days=7))]
+    prev_week = df[(df["ts"] <= (max_ts - pd.Timedelta(days=7))) & (df["ts"] > (max_ts - pd.Timedelta(days=14)))]
+    if prev_week.empty:
+        prev_week = df
+
+    def safe_mean(frame, col):
+        if frame.empty or col not in frame.columns:
+            return 0.0
+        val = pd.to_numeric(frame[col], errors="coerce").mean()
+        return round(float(val), 1) if pd.notna(val) else 0.0
+
+    # 1. Major Pollutant Comparison (Last 24h vs Past 7d vs Prior Week)
+    pollutant_comparison = {}
+    for col in POLLUTANT_FEATURES:
+        r24 = safe_mean(recent_24h, col)
+        p7 = safe_mean(past_7d, col)
+        pw = safe_mean(prev_week, col)
+        pct = round(((r24 - p7) / p7) * 100, 1) if p7 > 0 else 0.0
+        pollutant_comparison[col] = {
+            "recent_24h": r24,
+            "past_7d": p7,
+            "prev_week": pw,
+            "pct_change_vs_7d": pct
+        }
+
+    # 2. Daily Trend (Past 14 Days)
+    df["date_str"] = df["ts"].dt.strftime("%Y-%m-%d")
+    daily_grp = df.groupby("date_str").agg({
+        "us_aqi": "mean",
+        "pm2_5": "mean",
+        "pm10": "mean"
+    }).reset_index().tail(14)
+
+    daily_trend = []
+    for _, row in daily_grp.iterrows():
+        aqi_val = round(float(row["us_aqi"]), 1) if pd.notna(row["us_aqi"]) else 0.0
+        tier = "Good"
+        color = "#10B981"
+        for cat in AQI_CATEGORIES:
+            if cat["min"] <= aqi_val <= cat["max"]:
+                tier = cat["label"]
+                color = cat["color"]
+                break
+        daily_trend.append({
+            "date": row["date_str"],
+            "us_aqi": aqi_val,
+            "pm2_5": round(float(row["pm2_5"]), 1) if pd.notna(row["pm2_5"]) else 0.0,
+            "pm10": round(float(row["pm10"]), 1) if pd.notna(row["pm10"]) else 0.0,
+            "tier": tier,
+            "color": color
+        })
+
+    # 3. 24-Hour Diurnal Pattern (By Hour of Day)
+    df["hour"] = df["ts"].dt.hour
+    hourly_grp = df.groupby("hour").agg({
+        "pm2_5": "mean",
+        "no2": "mean",
+        "o3": "mean",
+        "us_aqi": "mean"
+    }).reindex(range(24)).fillna(0)
+
+    hourly_pattern = []
+    for hr, row in hourly_grp.iterrows():
+        hourly_pattern.append({
+            "hour": f"{hr:02d}:00",
+            "pm2_5": round(float(row["pm2_5"]), 1),
+            "no2": round(float(row["no2"]), 1),
+            "o3": round(float(row["o3"]), 1),
+            "us_aqi": round(float(row["us_aqi"]), 1)
+        })
+
+    # 4. WHO Guideline Profile (% of Safe Limit)
+    who_limits = {
+        "pm2_5": ("PM2.5", 15.0),
+        "pm10": ("PM10", 45.0),
+        "no2": ("NO₂", 25.0),
+        "so2": ("SO₂", 40.0),
+        "o3": ("O₃", 100.0),
+        "co": ("CO", 4000.0)
+    }
+    who_profile = []
+    for col, (label, limit) in who_limits.items():
+        r24 = pollutant_comparison[col]["recent_24h"]
+        p14 = safe_mean(df, col)
+        who_profile.append({
+            "pollutant": label,
+            "recent_pct": round((r24 / limit) * 100, 1),
+            "baseline_pct": round((p14 / limit) * 100, 1),
+            "recent_val": r24,
+            "limit": limit
+        })
+
+    # 5. Historical AQI Exposure Breakdown
+    tier_counts = {cat["label"]: 0 for cat in AQI_CATEGORIES}
+    tier_colors = {cat["label"]: cat["color"] for cat in AQI_CATEGORIES}
+    valid_aqi = pd.to_numeric(df["us_aqi"], errors="coerce").dropna()
+    for val in valid_aqi:
+        matched = False
+        for cat in AQI_CATEGORIES:
+            if cat["min"] <= val <= cat["max"]:
+                tier_counts[cat["label"]] += 1
+                matched = True
+                break
+        if not matched and val > 500:
+            tier_counts["Hazardous"] += 1
+
+    total_hrs = max(len(valid_aqi), 1)
+    tier_breakdown = [
+        {
+            "label": label,
+            "hours": count,
+            "pct": round((count / total_hrs) * 100, 1),
+            "color": tier_colors[label]
+        }
+        for label, count in tier_counts.items() if count > 0
+    ]
+
+    return {
+        "has_data": True,
+        "total_observed_hours": int(len(df)),
+        "pollutant_comparison": pollutant_comparison,
+        "daily_trend": daily_trend,
+        "hourly_pattern": hourly_pattern,
+        "who_profile": who_profile,
+        "tier_breakdown": tier_breakdown
     }
 
 
