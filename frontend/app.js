@@ -996,8 +996,13 @@ async function renderConsumerTrajectory() {
 async function renderConsumerAnalytics() {
   if (!activeCityId) return;
   try {
+    let data = null;
     const res = await fetch(`${API_BASE}/api/city-analytics/${activeCityId}`);
-    const data = await res.json();
+    if (res.ok) {
+      data = await res.json();
+    } else {
+      data = await buildClientSideAnalyticsFallback(activeCityId);
+    }
     if (!data || !data.has_data) return;
 
     const cityObj = currentCities.find(c => c.id === activeCityId);
@@ -1015,6 +1020,120 @@ async function renderConsumerAnalytics() {
   } catch (e) {
     console.error("Failed to render consumer analytics:", e);
   }
+}
+
+async function buildClientSideAnalyticsFallback(cityId) {
+  const cols = ["us_aqi", "pm2_5", "pm10", "no2", "so2", "co", "o3"];
+  const responses = await Promise.all(
+    cols.map(p => fetch(`${API_BASE}/api/hourly/${cityId}?pollutant=${p}`).then(r => r.json()))
+  );
+  const series = {};
+  cols.forEach((p, idx) => {
+    series[p] = responses[idx]?.observed || [];
+  });
+
+  const aqiRows = series["us_aqi"];
+  if (!aqiRows.length) return { has_data: false };
+
+  const mean = (arr) => {
+    const valid = arr.filter(v => v !== null && v !== undefined && !isNaN(v));
+    return valid.length ? +(valid.reduce((a, b) => a + b, 0) / valid.length).toFixed(1) : 0;
+  };
+
+  const getTier = (val) => {
+    if (val <= 50) return { label: "Good", color: "#10B981" };
+    if (val <= 100) return { label: "Moderate", color: "#FBBF24" };
+    if (val <= 150) return { label: "Unhealthy for Sensitive Groups", color: "#F97316" };
+    if (val <= 200) return { label: "Unhealthy", color: "#EF4444" };
+    if (val <= 300) return { label: "Very Unhealthy", color: "#8B5CF6" };
+    return { label: "Hazardous", color: "#881337" };
+  };
+
+  const pollutant_comparison = {};
+  ["pm2_5", "pm10", "no2", "so2", "co", "o3"].forEach(col => {
+    const vals = series[col].map(d => d.value);
+    const r24 = mean(vals.slice(-24));
+    const p7 = mean(vals.slice(-168));
+    const pw = vals.length > 168 ? mean(vals.slice(-336, -168)) : mean(vals);
+    const pct = p7 > 0 ? +(((r24 - p7) / p7) * 100).toFixed(1) : 0;
+    pollutant_comparison[col] = { recent_24h: r24, past_7d: p7, prev_week: pw, pct_change_vs_7d: pct };
+  });
+
+  const dailyMap = {};
+  aqiRows.forEach((row, i) => {
+    const date = row.time.slice(0, 10);
+    if (!dailyMap[date]) dailyMap[date] = { aqi: [], pm25: [], pm10: [] };
+    if (row.value !== null) dailyMap[date].aqi.push(row.value);
+    if (series["pm2_5"][i]?.value !== null) dailyMap[date].pm25.push(series["pm2_5"][i].value);
+    if (series["pm10"][i]?.value !== null) dailyMap[date].pm10.push(series["pm10"][i].value);
+  });
+  const daily_trend = Object.keys(dailyMap).sort().slice(-14).map(date => {
+    const u = mean(dailyMap[date].aqi);
+    const t = getTier(u);
+    return { date, us_aqi: u, pm2_5: mean(dailyMap[date].pm25), pm10: mean(dailyMap[date].pm10), tier: t.label, color: t.color };
+  });
+
+  const hourBuckets = Array.from({ length: 24 }, () => ({ pm25: [], no2: [], o3: [], aqi: [] }));
+  aqiRows.forEach((row, i) => {
+    const hr = parseInt(row.time.slice(11, 13), 10);
+    if (!isNaN(hr) && hr >= 0 && hr < 24) {
+      if (series["pm2_5"][i]?.value !== null) hourBuckets[hr].pm25.push(series["pm2_5"][i].value);
+      if (series["no2"][i]?.value !== null) hourBuckets[hr].no2.push(series["no2"][i].value);
+      if (series["o3"][i]?.value !== null) hourBuckets[hr].o3.push(series["o3"][i].value);
+      if (row.value !== null) hourBuckets[hr].aqi.push(row.value);
+    }
+  });
+  const hourly_pattern = hourBuckets.map((b, hr) => ({
+    hour: `${String(hr).padStart(2, "0")}:00`,
+    pm2_5: mean(b.pm25),
+    no2: mean(b.no2),
+    o3: mean(b.o3),
+    us_aqi: mean(b.aqi)
+  }));
+
+  const whoLimits = [
+    ["pm2_5", "PM2.5", 15], ["pm10", "PM10", 45], ["no2", "NO₂", 25],
+    ["so2", "SO₂", 40], ["o3", "O₃", 100], ["co", "CO", 4000]
+  ];
+  const who_profile = whoLimits.map(([col, label, limit]) => {
+    const r24 = pollutant_comparison[col].recent_24h;
+    const p14 = mean(series[col].map(d => d.value));
+    return {
+      pollutant: label,
+      recent_pct: +((r24 / limit) * 100).toFixed(1),
+      baseline_pct: +((p14 / limit) * 100).toFixed(1),
+      recent_val: r24,
+      limit
+    };
+  });
+
+  const counts = {};
+  const colors = {};
+  let totalValid = 0;
+  aqiRows.forEach(r => {
+    if (r.value !== null && !isNaN(r.value)) {
+      const t = getTier(r.value);
+      counts[t.label] = (counts[t.label] || 0) + 1;
+      colors[t.label] = t.color;
+      totalValid++;
+    }
+  });
+  const tier_breakdown = Object.keys(counts).map(label => ({
+    label,
+    hours: counts[label],
+    pct: +((counts[label] / Math.max(totalValid, 1)) * 100).toFixed(1),
+    color: colors[label]
+  }));
+
+  return {
+    has_data: true,
+    total_observed_hours: aqiRows.length,
+    pollutant_comparison,
+    daily_trend,
+    hourly_pattern,
+    who_profile,
+    tier_breakdown
+  };
 }
 
 function renderPollutantComparisonBar(comp) {
