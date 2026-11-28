@@ -30,6 +30,30 @@
   --theme-glow: rgba(56, 189, 248, 0.22);
   --theme-border-glow: rgba(56, 189, 248, 0.45);
 
+  /* Atmospheric Mountain Sky Palette (updates dynamically with AQI) */
+  --sky-top: #a5c4d4;
+  --sky-mid: #cfdce6;
+  --sky-bottom: #e8ecf0;
+}
+
+@property --sky-top {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #a5c4d4;
+}
+@property --sky-mid {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #cfdce6;
+}
+@property --sky-bottom {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #e8ecf0;
+}
+
+:root {
+
   /* Light Theme Surface Tokens */
   --bg-canvas: #f0f9ff;
   --surface-card: rgba(255, 255, 255, 0.86);
@@ -66,12 +90,12 @@ body {
   position: relative;
   overflow-x: hidden;
   background: 
-    radial-gradient(110% 80% at 50% -10%, rgba(56, 189, 248, 0.30) 0%, rgba(224, 242, 254, 0.22) 45%, rgba(240, 249, 255, 0) 80%),
-    radial-gradient(70% 60% at 10% 25%, rgba(14, 165, 233, 0.16) 0%, transparent 60%),
-    radial-gradient(80% 70% at 90% 65%, rgba(56, 189, 248, 0.18) 0%, transparent 65%),
-    radial-gradient(60% 60% at 30% 90%, rgba(186, 230, 253, 0.25) 0%, transparent 60%),
-    linear-gradient(180deg, #e0f2fe 0%, #f0f9ff 25%, #f8fafc 65%, #f1f5f9 100%);
+    radial-gradient(110% 80% at 50% -10%, var(--theme-glow, rgba(56, 189, 248, 0.28)) 0%, transparent 75%),
+    radial-gradient(70% 60% at 10% 25%, var(--theme-glow, rgba(14, 165, 233, 0.14)) 0%, transparent 60%),
+    radial-gradient(80% 70% at 90% 65%, var(--theme-glow, rgba(56, 189, 248, 0.16)) 0%, transparent 65%),
+    linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 35%, var(--sky-bottom) 75%, #f8fafc 100%);
   background-attachment: fixed;
+  transition: --sky-top 1.2s ease, --sky-mid 1.2s ease, --sky-bottom 1.2s ease;
   animation: ambientBreezeGlow 18s ease-in-out infinite alternate;
 }
 
@@ -185,6 +209,74 @@ body {
   z-index: 0;
   transition: background 1s cubic-bezier(0.16, 1, 0.3, 1);
   animation: heroPulse 8s infinite alternate;
+}
+
+/* Atmospheric Mountain & Living Cloud Layers inside Hero */
+.atmospheric-hero-stage {
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 52%, var(--sky-bottom) 100%);
+  transition: background 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mountain-silhouette {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 1100px;
+  height: 440px;
+  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" preserveAspectRatio="none"><path d="M600,70 L880,550 L1200,600 L0,600 L320,550 Z" fill="%232c433b" opacity="0.55"/><path d="M600,70 L720,240 L650,290 L750,420 L880,550 L600,600 L320,550 L450,420 L550,290 L480,240 Z" fill="%233e5c52" opacity="0.38"/><path d="M600,70 L620,130 L580,180 L630,220 L600,280 L560,240 L590,190 L580,120 Z" fill="%23c28b62" opacity="0.55"/></svg>');
+  background-size: cover;
+  background-position: bottom center;
+  pointer-events: none;
+  z-index: 2;
+  filter: contrast(1.05) saturate(0.9);
+}
+
+.cloud-layer {
+  position: absolute;
+  width: 250%;
+  height: 100%;
+  pointer-events: none;
+  background-repeat: repeat-x;
+  background-size: contain;
+}
+
+.cloud-band-back {
+  top: 10%;
+  left: -20%;
+  height: 180px;
+  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 200"><path d="M50,150 Q120,80 220,110 Q320,40 450,90 Q580,20 720,80 Q850,50 950,120 Q1050,160 900,180 Q650,200 400,190 Q150,195 50,150 Z" fill="white" opacity="0.55" filter="blur(8px)"/></svg>');
+  animation: driftRight 45s linear infinite;
+  z-index: 1;
+}
+
+.cloud-band-mid {
+  top: 34%;
+  left: 0;
+  height: 220px;
+  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 220"><path d="M0,130 Q100,60 250,90 Q400,10 580,70 Q750,20 900,70 Q1050,40 1200,110 L1200,200 Q950,220 600,210 Q250,220 0,180 Z" fill="white" opacity="0.7" filter="blur(5px)"/></svg>');
+  animation: driftLeft 32s linear infinite;
+  z-index: 3;
+}
+
+.cloud-band-front {
+  bottom: 0;
+  left: -10%;
+  height: 190px;
+  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 190"><path d="M0,110 Q140,40 320,80 Q500,20 700,70 Q900,30 1100,90 L1100,190 L0,190 Z" fill="white" opacity="0.82" filter="blur(4px)"/></svg>');
+  animation: driftRight 22s linear infinite;
+  z-index: 4;
+}
+
+@keyframes driftRight {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(33.33%); }
+}
+
+@keyframes driftLeft {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-33.33%); }
 }
 
 @keyframes heroPulse {

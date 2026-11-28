@@ -198,6 +198,15 @@ function createBreezeParticle(w, h) {
   };
 }
 
+function hexToRgbTuple(hex) {
+  const clean = (hex || "#38bdf8").replace("#", "");
+  if (clean.length !== 6) return "56, 189, 248";
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return `${r}, ${g}, ${b}`;
+}
+
 function updateParticleDynamicsForAqi(aqi, colorHex) {
   activeAqiColor = colorHex || "#0284c7";
   activeAqiValue = aqi || 30;
@@ -211,6 +220,8 @@ function updateParticleDynamicsForAqi(aqi, colorHex) {
 function renderBreezeAnimation() {
   const { ctx, canvas, breezeRibbons, particles, mouse } = breezeEngine;
   if (!ctx || !canvas) return;
+
+  const rgb = hexToRgbTuple(activeAqiColor);
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   breezeEngine.time += 0.016;
@@ -253,11 +264,11 @@ function renderBreezeAnimation() {
 
     // Breeze Ribbon Gradient
     const ribbonGrad = ctx.createLinearGradient(0, 0, canvas.width, 0);
-    ribbonGrad.addColorStop(0, "rgba(56, 189, 248, 0)");
-    ribbonGrad.addColorStop(0.2, `rgba(56, 189, 248, ${ribbon.opacity * 0.7})`);
-    ribbonGrad.addColorStop(0.5, `rgba(14, 165, 233, ${ribbon.opacity})`);
-    ribbonGrad.addColorStop(0.8, `rgba(56, 189, 248, ${ribbon.opacity * 0.7})`);
-    ribbonGrad.addColorStop(1, "rgba(56, 189, 248, 0)");
+    ribbonGrad.addColorStop(0, `rgba(${rgb}, 0)`);
+    ribbonGrad.addColorStop(0.2, `rgba(${rgb}, ${ribbon.opacity * 0.7})`);
+    ribbonGrad.addColorStop(0.5, `rgba(${rgb}, ${ribbon.opacity})`);
+    ribbonGrad.addColorStop(0.8, `rgba(${rgb}, ${ribbon.opacity * 0.7})`);
+    ribbonGrad.addColorStop(1, `rgba(${rgb}, 0)`);
 
     ctx.strokeStyle = ribbonGrad;
     ctx.lineWidth = ribbon.thickness;
@@ -292,8 +303,8 @@ function renderBreezeAnimation() {
     const currentAlpha = p.alpha * (0.65 + 0.35 * Math.sin(p.angle));
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(56, 189, 248, ${currentAlpha})`;
-    ctx.shadowColor = "rgba(14, 165, 233, 0.4)";
+    ctx.fillStyle = `rgba(${rgb}, ${currentAlpha})`;
+    ctx.shadowColor = `rgba(${rgb}, 0.4)`;
     ctx.shadowBlur = 6;
     ctx.fill();
     ctx.shadowBlur = 0;
@@ -715,6 +726,9 @@ async function loadOverview() {
     // Update Radial SVG Gauge Meter
     updateRadialGauge(active.us_aqi, active.color);
 
+    // Update Atmospheric Mountain Sky Color
+    updateAtmosphericSkyColor(active.us_aqi);
+
     // Update Blue Breeze Particle Canvas Dynamics
     updateParticleDynamicsForAqi(active.us_aqi, active.color);
 
@@ -787,6 +801,36 @@ function updateRadialGauge(aqi, color) {
 
   if (ambientGlow) {
     ambientGlow.style.setProperty("--glow-color", `${color}38`);
+  }
+}
+
+function updateAtmosphericSkyColor(aqi) {
+  const root = document.documentElement;
+  if (aqi <= 50) {
+    // Crisp clean mountain sky
+    root.style.setProperty("--sky-top", "#8fb9d4");
+    root.style.setProperty("--sky-mid", "#c4dbe8");
+    root.style.setProperty("--sky-bottom", "#e8edf2");
+  } else if (aqi <= 100) {
+    // Warm morning golden sky
+    root.style.setProperty("--sky-top", "#9bbcc9");
+    root.style.setProperty("--sky-mid", "#d6cbbe");
+    root.style.setProperty("--sky-bottom", "#edeae4");
+  } else if (aqi <= 150) {
+    // Hazy amber / warm dusk
+    root.style.setProperty("--sky-top", "#a89689");
+    root.style.setProperty("--sky-mid", "#d4af94");
+    root.style.setProperty("--sky-bottom", "#ede0d4");
+  } else if (aqi <= 200) {
+    // Smoggy dusky terracotta
+    root.style.setProperty("--sky-top", "#8f6e69");
+    root.style.setProperty("--sky-mid", "#be8d84");
+    root.style.setProperty("--sky-bottom", "#dbc3be");
+  } else {
+    // Twilight smog emergency
+    root.style.setProperty("--sky-top", "#504b5e");
+    root.style.setProperty("--sky-mid", "#826b7c");
+    root.style.setProperty("--sky-bottom", "#ad97a6");
   }
 }
 
