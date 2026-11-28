@@ -1,123 +1,420 @@
-/* AirInsight Premium UI Styling
- * Inspired by modern design systems (Linear, Apple Weather, Stripe)
- */
+/* ==========================================================================
+   AirInsight — Environmental Intelligence & Citizen Air Companion
+   Aesthetic: Tropospheric Blue Breeze / Atmospheric Glassmorphism
+   Typography: Plus Jakarta Sans (UI) + JetBrains Mono (Telemetry/Metrics)
+   ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
 :root {
-  --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', "Courier New", monospace;
+
+  /* Tropospheric Sky & Breeze Palette */
+  --color-breeze-50: #f0f9ff;
+  --color-breeze-100: #e0f2fe;
+  --color-breeze-200: #bae6fd;
+  --color-breeze-400: #38bdf8;
+  --color-breeze-500: #0ea5e9;
+  --color-breeze-600: #0284c7;
+
+  --color-aqi-good: #10b981;
+  --color-aqi-moderate: #f59e0b;
+  --color-aqi-sensitive: #f97316;
+  --color-aqi-unhealthy: #ef4444;
+  --color-aqi-very-unhealthy: #8b5cf6;
+  --color-aqi-hazardous: #881337;
+
+  /* Dynamic Active Theme (defaults to clean azure breeze) */
+  --theme-accent: #0284c7;
+  --theme-glow: rgba(56, 189, 248, 0.22);
+  --theme-border-glow: rgba(56, 189, 248, 0.45);
+
+  /* Light Theme Surface Tokens */
+  --bg-canvas: #f0f9ff;
+  --surface-card: rgba(255, 255, 255, 0.86);
+  --surface-card-hover: rgba(255, 255, 255, 0.96);
+  --surface-border: rgba(186, 230, 253, 0.7);
+  --surface-border-subtle: rgba(224, 242, 254, 0.85);
   
-  --bg-gradient: radial-gradient(130% 90% at 50% 0%, rgba(14, 165, 233, 0.08) 0%, rgba(248, 250, 252, 1) 75%);
-  --card-bg: rgba(255, 255, 255, 0.85);
-  --card-border: rgba(226, 232, 240, 0.8);
-  --glass-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.04), 0 8px 10px -6px rgba(15, 23, 42, 0.02);
-  --hover-shadow: 0 20px 30px -10px rgba(15, 23, 42, 0.08), 0 10px 15px -5px rgba(15, 23, 42, 0.03);
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+  --text-faint: #94a3b8;
+
+  /* Elevations */
+  --shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 6px 16px -2px rgba(14, 165, 233, 0.08), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 18px 36px -6px rgba(14, 165, 233, 0.12), 0 8px 16px -4px rgba(15, 23, 42, 0.04);
+  --shadow-xl: 0 26px 52px -12px rgba(15, 23, 42, 0.12);
+  --shadow-glow: 0 0 35px -5px var(--theme-glow);
+}
+
+/* Base Document Setup with Flowing Breeze Background */
+html {
+  scroll-behavior: smooth;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  background-color: var(--bg-canvas);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
-  font-family: var(--font-main);
-  background: var(--bg-gradient);
-  background-attachment: fixed;
-  color: #0f172a;
+  margin: 0;
   min-height: 100vh;
+  position: relative;
+  overflow-x: hidden;
+  background: 
+    radial-gradient(110% 80% at 50% -10%, rgba(56, 189, 248, 0.30) 0%, rgba(224, 242, 254, 0.22) 45%, rgba(240, 249, 255, 0) 80%),
+    radial-gradient(70% 60% at 10% 25%, rgba(14, 165, 233, 0.16) 0%, transparent 60%),
+    radial-gradient(80% 70% at 90% 65%, rgba(56, 189, 248, 0.18) 0%, transparent 65%),
+    radial-gradient(60% 60% at 30% 90%, rgba(186, 230, 253, 0.25) 0%, transparent 60%),
+    linear-gradient(180deg, #e0f2fe 0%, #f0f9ff 25%, #f8fafc 65%, #f1f5f9 100%);
+  background-attachment: fixed;
+  animation: ambientBreezeGlow 18s ease-in-out infinite alternate;
 }
 
-/* Glassmorphism Card Elements */
+/* Ambient Blue Breeze Movement */
+@keyframes ambientBreezeGlow {
+  0% {
+    background-position: 0% 0%, 0% 0%, 0% 0%, 0% 0%, 0% 0%;
+  }
+  50% {
+    background-position: 5% 2%, 3% 5%, -4% -2%, 2% 4%, 0% 0%;
+  }
+  100% {
+    background-position: -4% -3%, -2% 2%, 3% 4%, -3% -2%, 0% 0%;
+  }
+}
+
+/* Atmospheric Interactive Particle & Breeze Ribbon Canvas */
+#atmosphere-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.85;
+  transition: opacity 0.5s ease;
+}
+
+/* Top Scroll Progress Bar with Breeze Cyan/Emerald Gradient */
+#scroll-progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3.5px;
+  width: 0%;
+  background: linear-gradient(90deg, #38bdf8, #0ea5e9, #10b981, #06b6d4);
+  z-index: 100;
+  transition: width 0.1s cubic-bezier(0.1, 0.9, 0.2, 1);
+  box-shadow: 0 0 12px rgba(14, 165, 233, 0.8);
+}
+
+/* Typography Helpers */
+.font-mono-telemetry {
+  font-family: var(--font-mono);
+  font-feature-settings: "tnum" 1, "zero" 1;
+  letter-spacing: -0.02em;
+}
+
+/* Glassmorphic Surface Cards */
 .glass-card {
-  background: var(--card-bg);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--card-border);
-  border-radius: 1.25rem;
-  box-shadow: var(--glass-shadow);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  background: var(--surface-card);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--surface-border);
+  border-radius: 1.5rem;
+  box-shadow: var(--shadow-md);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.3s ease;
+  position: relative;
+  will-change: transform;
 }
 
 .glass-card:hover {
-  border-color: rgba(186, 230, 253, 0.8);
-  box-shadow: var(--hover-shadow);
+  border-color: var(--theme-border-glow);
+  box-shadow: var(--shadow-lg), var(--shadow-glow);
 }
 
-/* Ambient Radial Glow around hero container */
+/* Friendly Lifestyle Action Badges */
+.lifestyle-card {
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.lifestyle-card:hover {
+  transform: translateY(-2px) scale(1.01);
+  box-shadow: 0 6px 14px -3px rgba(14, 165, 233, 0.12);
+}
+
+/* 3D Tilt Card Base */
+.tilt-card {
+  transform-style: preserve-3d;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+}
+
+.tilt-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(255, 255, 255, 0.45) 0%, transparent 65%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  z-index: 2;
+}
+
+.tilt-card:hover .tilt-glare {
+  opacity: 1;
+}
+
+/* Ambient Radial Glow on Hero with Soft Cyan Breeze */
 .hero-ambient-glow {
   position: absolute;
-  top: -120px;
-  right: -80px;
-  width: 420px;
-  height: 420px;
+  top: -150px;
+  right: -100px;
+  width: 550px;
+  height: 550px;
   border-radius: 50%;
-  background: radial-gradient(circle, var(--glow-color, rgba(16, 185, 129, 0.2)) 0%, transparent 70%);
-  filter: blur(50px);
+  background: radial-gradient(circle, var(--glow-color, rgba(56, 189, 248, 0.35)) 0%, transparent 68%);
+  filter: blur(65px);
   pointer-events: none;
   z-index: 0;
-  transition: background 0.8s ease;
+  transition: background 1s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: heroPulse 8s infinite alternate;
 }
 
-/* Gauge Arc Animations */
-.gauge-svg path {
-  transition: stroke-dashoffset 1s cubic-bezier(0.16, 1, 0.3, 1), stroke 0.6s ease;
+@keyframes heroPulse {
+  0% { transform: scale(0.95); opacity: 0.7; }
+  100% { transform: scale(1.05); opacity: 1; }
 }
 
-/* Pulse Glow Effects */
-.pulse-emerald {
-  box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5);
-  animation: pulse-emerald 2s infinite;
-}
-@keyframes pulse-emerald {
-  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
-  70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+/* Radial Gauge Styling */
+.gauge-svg {
+  filter: drop-shadow(0 8px 16px rgba(14, 165, 233, 0.12));
 }
 
-/* Pill Badges */
+.gauge-svg circle#gauge-circle-progress {
+  transition: stroke-dashoffset 1.2s cubic-bezier(0.16, 1, 0.3, 1), stroke 0.6s ease;
+}
+
+/* Micro-badge pills */
 .badge-pill {
   display: inline-flex;
   align-items: center;
-  padding: 0.25rem 0.75rem;
+  padding: 0.3rem 0.85rem;
   border-radius: 9999px;
   font-weight: 700;
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   letter-spacing: -0.01em;
+  transition: all 0.3s ease;
 }
 
-/* Modern Range Slider Styling */
+/* Interactive Sliders */
 input[type="range"] {
   -webkit-appearance: none;
-  height: 6px;
+  appearance: none;
+  width: 100%;
+  height: 8px;
   background: #e2e8f0;
   border-radius: 9999px;
   outline: none;
   transition: background 0.2s;
+  cursor: pointer;
 }
 
 input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   background: #0284c7;
-  border: 3px solid #ffffff;
+  border: 3.5px solid #ffffff;
   border-radius: 50%;
+  cursor: grab;
+  box-shadow: 0 2px 10px rgba(2, 132, 199, 0.45);
+  transition: transform 0.15s ease, background-color 0.2s, box-shadow 0.2s;
+}
+
+input[type="range"]:active::-webkit-slider-thumb {
+  cursor: grabbing;
+  transform: scale(1.3);
+  box-shadow: 0 0 14px rgba(2, 132, 199, 0.7);
+}
+
+/* Interactive Pollutant Pill Lift Cards */
+.pollutant-card {
   cursor: pointer;
-  box-shadow: 0 2px 5px rgba(0,0,0,0.2);
-  transition: transform 0.15s ease, background-color 0.15s;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.25s ease,
+              border-color 0.25s ease,
+              background-color 0.25s ease;
 }
 
-input[type="range"]::-webkit-slider-thumb:hover {
-  transform: scale(1.2);
-  background: #0369a1;
+.pollutant-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 24px -5px rgba(14, 165, 233, 0.16);
+  border-color: #38bdf8;
+  background-color: #ffffff;
 }
 
-/* Code & Dev Typography */
-.font-mono-code {
-  font-family: var(--font-mono);
+.pollutant-card::after {
+  content: "Guide ↗";
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  font-size: 9px;
+  font-weight: 700;
+  color: #0284c7;
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
-/* Custom Scrollbar */
+.pollutant-card:hover::after {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Scroll-triggered reveal animations */
+.reveal-on-scroll {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.reveal-on-scroll.in-view {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Stagger delay helpers */
+.delay-1 { transition-delay: 0.08s; }
+.delay-2 { transition-delay: 0.16s; }
+.delay-3 { transition-delay: 0.24s; }
+.delay-4 { transition-delay: 0.32s; }
+
+/* Sticky Mini-Ticker on Header Scroll */
+.header-scrolled {
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(24px) !important;
+  -webkit-backdrop-filter: blur(24px) !important;
+  box-shadow: 0 4px 25px -2px rgba(14, 165, 233, 0.12) !important;
+  border-bottom: 1px solid rgba(186, 230, 253, 0.8) !important;
+}
+
+/* Floating Quick Navigation Dock */
+.quick-dock {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(0);
+  z-index: 45;
+  background: rgba(15, 23, 42, 0.88);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+  padding: 6px 10px;
+  box-shadow: 0 18px 40px -4px rgba(0, 0, 0, 0.38);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+}
+
+.quick-dock.dock-hidden {
+  transform: translateX(-50%) translateY(90px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dock-item {
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 7px 13px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.dock-item:hover, .dock-item.active {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.dock-item.active {
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.5);
+}
+
+/* Detail Modal Drawer */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  padding: 1rem;
+}
+
+.modal-backdrop.modal-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.modal-window {
+  background: #ffffff;
+  border: 1px solid rgba(186, 230, 253, 0.9);
+  border-radius: 1.75rem;
+  max-width: 580px;
+  width: 100%;
+  padding: 1.85rem;
+  box-shadow: var(--shadow-xl);
+  transform: scale(0.94) translateY(12px);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.modal-backdrop.modal-open .modal-window {
+  transform: scale(1) translateY(0);
+}
+
+/* Reduced Motion Override */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal-on-scroll {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* Custom Sleek Scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
@@ -128,13 +425,4 @@ input[type="range"]::-webkit-slider-thumb:hover {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
-}
-
-/* Smooth Tab transitions */
-.tab-content {
-  animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
 }
