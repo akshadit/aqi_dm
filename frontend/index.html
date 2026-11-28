@@ -13,7 +13,7 @@
   <!-- Lucide Vector Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Modern Design System -->
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body class="antialiased selection:bg-sky-500 selection:text-white flex flex-col min-h-screen">
 
@@ -26,12 +26,12 @@
   <!-- ========================================================================= -->
   <!-- FLOATING NAVBAR (BLURRED BLUE BREEZE DOCK)                                -->
   <!-- ========================================================================= -->
-  <header id="main-header" class="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-sky-100/80 transition-all duration-300">
+  <header id="main-header" class="sticky top-0 z-40 atmospheric-header">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3 sm:gap-4">
       
       <!-- Logo Branding -->
       <div class="flex items-center gap-3 cursor-pointer group shrink-0" onclick="setAppMode('consumer')">
-        <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-sky-600 via-sky-500 to-teal-400 flex items-center justify-center text-white shadow-md shadow-sky-500/25 group-hover:scale-105 transition-transform">
+        <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-all duration-700" style="background: linear-gradient(135deg, var(--theme-accent, #0284c7), var(--sky-top, #38bdf8)); box-shadow: 0 6px 16px -3px var(--theme-glow, rgba(14, 165, 233, 0.35));">
           <i data-lucide="wind" class="w-5 h-5"></i>
         </div>
         <div>
